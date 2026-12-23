@@ -1,16 +1,12 @@
 {
-  "format": "bytex.strategy",
   "version": 2,
   "metadata": {
     "id": "kxx115-triple-ema-trend-filter",
     "name": "Triple EMA Trend Filter",
-    "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. Exit when EMA(8) crosses below EMA(21). The 55-period filter is intended to skip counter-trend crosses in sideways markets.",
+    "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. Exit when EMA(8) crosses below EMA(21). The 55-period filter is intended to skip counter-trend crosses in sideways markets. Venue SIM, BTCUSDT, 1-minute bars (see backtest.json).",
     "author": "kxx115",
     "tags": ["ema", "trend", "trend-filter", "long-only", "community"]
   },
-  "venue": "SIM",
-  "instrument": "BTCUSDT",
-  "timeframe": { "unit": "minute", "value": 1 },
   "parameters": [
     { "name": "fastPeriod", "type": "integer", "default": 8, "minimum": 2, "maximum": 50 },
     { "name": "slowPeriod", "type": "integer", "default": 21, "minimum": 5, "maximum": 100 },
@@ -26,7 +22,9 @@
     { "id": "entrySignal", "type": "cond.all" },
     { "id": "crossDown", "type": "cond.cross", "params": { "direction": "below" } },
     { "id": "entry", "type": "signal.entry", "params": { "direction": "long", "orderType": "market" } },
-    { "id": "exit", "type": "signal.exit" }
+    { "id": "exit", "type": "signal.exit" },
+    { "id": "stopLoss", "type": "risk.stop", "params": { "percent": 3 } },
+    { "id": "takeProfit", "type": "risk.takeProfit", "params": { "percent": 6 } }
   ],
   "edges": [
     { "from": "close", "to": "emaFast", "port": "source" },
@@ -42,13 +40,5 @@
     { "from": "emaFast", "to": "crossDown", "port": "a" },
     { "from": "emaSlow", "to": "crossDown", "port": "b" },
     { "from": "crossDown", "to": "exit", "port": "when" }
-  ],
-  "risk": {
-    "riskPerTradePercent": 1,
-    "maxOpenPositions": 1,
-    "maxExposurePercent": 40,
-    "stopLossPercent": 3,
-    "takeProfitPercent": 6,
-    "maxDailyLossPercent": 5
-  }
+  ]
 }
