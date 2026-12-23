@@ -37,8 +37,8 @@
     { "from": "buy:position", "to": "protect:position" }
   ],
   "phases": [
-    { "name": "entry", "initial": true, "nodes": ["crossUp", "trendAligned", "entrySignal", "buy", "protect"] },
-    { "name": "repeat", "nodes": [] }
+    { "id": "entry", "name": "entry", "initial": true, "nodes": ["crossUp", "trendAligned", "entrySignal", "buy", "protect"] },
+    { "id": "repeat", "name": "repeat", "nodes": [] }
   ],
   "transitions": [
     { "from": "entry", "to": "repeat", "on": "protect:closed" },
