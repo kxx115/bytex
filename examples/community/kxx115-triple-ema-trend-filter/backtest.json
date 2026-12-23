@@ -1,0 +1,30 @@
+{
+  "runId": "kxx115-triple-ema-trend-filter",
+  "venue": "SIM",
+  "instrument": "BTCUSDT",
+  "strategyId": "kxx115-triple-ema-trend-filter",
+  "strategy": {
+    "kind": "document",
+    "documentPath": "./strategy.json",
+    "parameterOverrides": {}
+  },
+  "data": {
+    "kind": "catalog",
+    "catalogPath": "./catalog",
+    "timeframe": { "unit": "minute", "value": 1 },
+    "priceKind": "trade",
+    "instrument": "BTCUSDT"
+  },
+  "execution": {
+    "latencyMs": 10,
+    "slippageBps": 2,
+    "spreadBps": 5,
+    "feeBps": 5
+  },
+  "startingBalances": [
+    { "currency": "USDT", "amount": 1000000 },
+    { "currency": "BTC", "amount": 10 }
+  ],
+  "outputDirectory": "./reports",
+  "seed": 42
+}
