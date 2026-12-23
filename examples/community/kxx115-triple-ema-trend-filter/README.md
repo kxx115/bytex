@@ -2,14 +2,13 @@
 
 Author: kxx115
 
-Long-only BTCUSDT strategy document (version 2) for the Bytex community strategy track.
+Long-only BTCUSDT strategy document (schemaVersion 2.0) for the Bytex community strategy track. Market: SIM BTCUSDT, 1-minute bars.
 
 ## Logic
 
-- Indicators: EMA(8), EMA(21) and EMA(55) on close, all parameterised (`fastPeriod`, `slowPeriod`, `trendPeriod`).
-- Entry (`enter_long`): EMA(8) crosses above EMA(21) **and** EMA(21) is above EMA(55). The slower EMA(55) acts as a trend filter, so short-term momentum crosses are only taken when the medium-term average is already above the long-term average. This is intended to skip counter-trend crosses that a plain two-EMA crossover would take in sideways markets.
-- Exit (`exit_long`): EMA(8) crosses below EMA(21).
-- Risk: 1% risk per trade, at most 1 open position, 40% maximum exposure, 3% stop loss, 6% take profit, 5% maximum daily loss. Market orders, GTC.
+- Indicators: EMA(8), EMA(21) and EMA(55), parameterised (`fastPeriod`, `slowPeriod`, `trendPeriod`).
+- Entry: EMA(8) crosses above EMA(21) **and** EMA(21) is above EMA(55) (`cond.all` of `cond.cross` and `cond.compare`). The slower EMA(55) acts as a trend filter, so short-term momentum crosses are only taken when the medium-term average is already above the long-term average. This is intended to skip counter-trend crosses that a plain two-EMA crossover would take in sideways markets.
+- Risk / exit: position sizing is 1% risk per trade (`riskPct`); each position is protected by a 3% percent stop (`stopPct`) and a 2R target (`act.protect`). After the protected position closes, the strategy returns to the entry phase.
 
 ## Backtest
 
@@ -30,6 +29,6 @@ The engine writes its report under `./reports/`; `result.json` in this folder is
 
 ## Files
 
-- `strategy.json` — strategy document v2
+- `strategy.json` — strategy document, schemaVersion 2.0
 - `backtest.json` — backtest configuration
 - `result.json` — engine JSON result of the backtest above
