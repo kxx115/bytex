@@ -20,8 +20,8 @@
     { "id": "crossUp", "type": "cond.cross", "params": { "direction": "above" } },
     { "id": "trendAligned", "type": "cond.compare", "params": { "op": "gt" } },
     { "id": "entrySignal", "type": "cond.all" },
-    { "id": "buy", "type": "act.order", "params": { "side": "buy", "orderType": "market", "sizing": { "kind": "riskPercent", "value": { "$param": "riskPct" } } } },
-    { "id": "protect", "type": "risk.exit", "params": { "stop": { "kind": "percent", "value": { "$param": "stopPct" } }, "target": { "kind": "r", "value": "2" } } }
+    { "id": "buy", "type": "act.order", "params": { "side": "buy", "orderType": "market", "onlyWhenFlat": true, "sizing": { "mode": "riskPercent", "value": { "$param": "riskPct" } } } },
+    { "id": "protect", "type": "risk.exit", "params": { "stop": { "anchor": "entry", "offset": { "unit": "percent", "value": { "$param": "stopPct" } } }, "target": { "unit": "r", "value": "2" } } }
   ],
   "edges": [
     { "from": "bars:bars", "to": "emaFast:bars" },
