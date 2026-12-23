@@ -4,13 +4,13 @@
   "name": "Triple EMA Trend Filter",
   "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. The 55-period filter is intended to skip counter-trend crosses in sideways markets. Positions are protected by a percent stop and a 2R target. Author: kxx115.",
   "instruments": [{ "ref": "primary", "marketKey": "bx-market:v2/SIM/BTCUSDT" }],
-  "candleSeriesDefinitions": [{ "ref": "main", "instrument": "primary", "step": 1, "aggregation": "minute", "priceType": "trade" }],
+  "candleSeriesDefinitions": [{ "ref": "main", "instrument": "primary", "step": 1, "aggregation": "minute", "priceType": "last", "source": "provider" }],
   "parameters": [
-    { "name": "fastPeriod", "type": "integer", "value": "8", "min": "2", "max": "50" },
-    { "name": "slowPeriod", "type": "integer", "value": "21", "min": "5", "max": "100" },
-    { "name": "trendPeriod", "type": "integer", "value": "55", "min": "20", "max": "200" },
-    { "name": "riskPct", "type": "decimal", "value": "1" },
-    { "name": "stopPct", "type": "decimal", "value": "3" }
+    { "name": "fastPeriod", "type": "int", "label": "Fast EMA period", "value": "8", "min": "2", "max": "50", "step": "1" },
+    { "name": "slowPeriod", "type": "int", "label": "Slow EMA period", "value": "21", "min": "5", "max": "100", "step": "1" },
+    { "name": "trendPeriod", "type": "int", "label": "Trend EMA period", "value": "55", "min": "20", "max": "200", "step": "1" },
+    { "name": "riskPct", "type": "decimal", "label": "Risk % per trade", "value": "1", "min": "0.1", "max": "5", "step": "0.1" },
+    { "name": "stopPct", "type": "decimal", "label": "Stop loss %", "value": "3", "min": "0.1", "max": "20", "step": "0.1" }
   ],
   "nodes": [
     { "id": "bars", "type": "data.bars", "params": { "candleSeries": "main" } },
@@ -20,8 +20,8 @@
     { "id": "crossUp", "type": "cond.cross", "params": { "direction": "above" } },
     { "id": "trendAligned", "type": "cond.compare", "params": { "op": "gt" } },
     { "id": "entrySignal", "type": "cond.all" },
-    { "id": "buy", "type": "act.order", "params": { "side": "buy", "sizing": { "kind": "riskPercent", "value": { "$param": "riskPct" } } } },
-    { "id": "protect", "type": "act.protect", "params": { "stop": { "kind": "percent", "value": { "$param": "stopPct" } }, "target": { "kind": "r", "value": "2" } } }
+    { "id": "buy", "type": "act.order", "params": { "side": "buy", "orderType": "market", "sizing": { "kind": "riskPercent", "value": { "$param": "riskPct" } } } },
+    { "id": "protect", "type": "risk.exit", "params": { "stop": { "kind": "percent", "value": { "$param": "stopPct" } }, "target": { "kind": "r", "value": "2" } } }
   ],
   "edges": [
     { "from": "bars:bars", "to": "emaFast:bars" },
@@ -31,16 +31,17 @@
     { "from": "emaSlow:value", "to": "crossUp:b" },
     { "from": "emaSlow:value", "to": "trendAligned:a" },
     { "from": "emaTrend:value", "to": "trendAligned:b" },
-    { "from": "crossUp:result", "to": "entrySignal:a" },
-    { "from": "trendAligned:result", "to": "entrySignal:b" },
-    { "from": "entrySignal:result", "to": "buy:signal" }
+    { "from": "crossUp:out", "to": "entrySignal:a" },
+    { "from": "trendAligned:out", "to": "entrySignal:b" },
+    { "from": "entrySignal:out", "to": "buy:trigger" },
+    { "from": "buy:position", "to": "protect:position" }
   ],
   "phases": [
-    { "id": "entry", "nodes": ["crossUp", "trendAligned", "entrySignal", "buy"] },
-    { "id": "manage", "nodes": [] }
+    { "name": "entry", "initial": true, "nodes": ["crossUp", "trendAligned", "entrySignal", "buy", "protect"] },
+    { "name": "repeat", "nodes": [] }
   ],
   "transitions": [
-    { "from": "entry", "to": "manage", "on": "buy:filled" },
-    { "from": "manage", "to": "entry", "on": "protect:closed" }
+    { "from": "entry", "to": "repeat", "on": "protect:closed" },
+    { "from": "repeat", "to": "entry", "on": "phase:entered" }
   ]
 }
