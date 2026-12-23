@@ -7,7 +7,7 @@
     { "ref": "primary", "marketKey": "bx-market:v2/SIM/BTCUSDT" }
   ],
   "candleSeriesDefinitions": [
-    { "ref": "main", "instrument": "primary", "timeframe": { "unit": "minute", "value": 1 }, "priceKind": "trade" }
+    { "ref": "main", "instrument": "primary", "step": 1, "aggregation": "minute", "priceType": "trade" }
   ],
   "parameters": [
     { "name": "fastPeriod", "type": "integer", "value": 8, "min": 2, "max": 50 },
