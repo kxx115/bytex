@@ -1,42 +1,47 @@
 {
+  "format": "bytex.strategy",
   "version": 2,
   "metadata": {
     "id": "kxx115-triple-ema-trend-filter",
     "name": "Triple EMA Trend Filter",
-    "description": "Long-only BTCUSDT strategy: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. Exit when EMA(8) crosses below EMA(21). The 55-period filter is intended to skip counter-trend crosses in sideways markets.",
+    "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. Exit when EMA(8) crosses below EMA(21). The 55-period filter is intended to skip counter-trend crosses in sideways markets.",
     "author": "kxx115",
     "tags": ["ema", "trend", "trend-filter", "long-only", "community"]
   },
   "venue": "SIM",
   "instrument": "BTCUSDT",
   "timeframe": { "unit": "minute", "value": 1 },
-  "parameters": {
-    "fastPeriod": { "type": "integer", "default": 8, "minimum": 2, "maximum": 50 },
-    "slowPeriod": { "type": "integer", "default": 21, "minimum": 5, "maximum": 100 },
-    "trendPeriod": { "type": "integer", "default": 55, "minimum": 20, "maximum": 200 }
-  },
-  "indicators": [
-    { "id": "ema_fast", "type": "ema", "source": "close", "parameters": { "period": { "$parameter": "fastPeriod" } } },
-    { "id": "ema_slow", "type": "ema", "source": "close", "parameters": { "period": { "$parameter": "slowPeriod" } } },
-    { "id": "ema_trend", "type": "ema", "source": "close", "parameters": { "period": { "$parameter": "trendPeriod" } } }
+  "parameters": [
+    { "name": "fastPeriod", "type": "integer", "default": 8, "minimum": 2, "maximum": 50 },
+    { "name": "slowPeriod", "type": "integer", "default": 21, "minimum": 5, "maximum": 100 },
+    { "name": "trendPeriod", "type": "integer", "default": 55, "minimum": 20, "maximum": 200 }
   ],
-  "rules": [
-    {
-      "id": "enter_long_trend_aligned",
-      "action": "enter_long",
-      "condition": {
-        "type": "logic.and",
-        "inputs": [
-          { "type": "cross.above", "left": { "$indicator": "ema_fast" }, "right": { "$indicator": "ema_slow" } },
-          { "type": "compare.greaterThan", "left": { "$indicator": "ema_slow" }, "right": { "$indicator": "ema_trend" } }
-        ]
-      }
-    },
-    {
-      "id": "exit_long",
-      "action": "exit_long",
-      "condition": { "type": "cross.below", "left": { "$indicator": "ema_fast" }, "right": { "$indicator": "ema_slow" } }
-    }
+  "nodes": [
+    { "id": "close", "type": "market.close" },
+    { "id": "emaFast", "type": "ind.ema", "params": { "period": { "$param": "fastPeriod" } } },
+    { "id": "emaSlow", "type": "ind.ema", "params": { "period": { "$param": "slowPeriod" } } },
+    { "id": "emaTrend", "type": "ind.ema", "params": { "period": { "$param": "trendPeriod" } } },
+    { "id": "crossUp", "type": "cond.cross", "params": { "direction": "above" } },
+    { "id": "trendAligned", "type": "cond.compare", "params": { "op": "gt" } },
+    { "id": "entrySignal", "type": "cond.all" },
+    { "id": "crossDown", "type": "cond.cross", "params": { "direction": "below" } },
+    { "id": "entry", "type": "signal.entry", "params": { "direction": "long", "orderType": "market" } },
+    { "id": "exit", "type": "signal.exit" }
+  ],
+  "edges": [
+    { "from": "close", "to": "emaFast", "port": "source" },
+    { "from": "close", "to": "emaSlow", "port": "source" },
+    { "from": "close", "to": "emaTrend", "port": "source" },
+    { "from": "emaFast", "to": "crossUp", "port": "a" },
+    { "from": "emaSlow", "to": "crossUp", "port": "b" },
+    { "from": "emaSlow", "to": "trendAligned", "port": "a" },
+    { "from": "emaTrend", "to": "trendAligned", "port": "b" },
+    { "from": "crossUp", "to": "entrySignal", "port": "a" },
+    { "from": "trendAligned", "to": "entrySignal", "port": "b" },
+    { "from": "entrySignal", "to": "entry", "port": "when" },
+    { "from": "emaFast", "to": "crossDown", "port": "a" },
+    { "from": "emaSlow", "to": "crossDown", "port": "b" },
+    { "from": "crossDown", "to": "exit", "port": "when" }
   ],
   "risk": {
     "riskPerTradePercent": 1,
@@ -45,6 +50,5 @@
     "stopLossPercent": 3,
     "takeProfitPercent": 6,
     "maxDailyLossPercent": 5
-  },
-  "execution": { "orderType": "market", "timeInForce": "gtc" }
+  }
 }
