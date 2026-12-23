@@ -1,0 +1,35 @@
+name: kxx115-backtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Validate strategy document
+        run: dotnet run --project src/Bytex.Cli -- documents validate --document examples/community/kxx115-triple-ema-trend-filter/strategy.json
+      - name: Generate sample catalog and run backtest
+        working-directory: examples/community/kxx115-triple-ema-trend-filter
+        run: |
+          dotnet run --project ../../../examples/Bytex.Examples -- write-sample-catalog ./catalog 5000
+          dotnet run --project ../../../src/Bytex.Cli -- backtest --config ./backtest.json | tee backtest.log
+          echo '--- files ---'
+          find . -type f | sort
+          echo '--- reports ---'
+          ls -la reports || true
+          result=$(find reports -type f -name '*.json' | head -n 1)
+          if [ -z "$result" ]; then echo 'No JSON report produced'; exit 1; fi
+          cp "$result" result.json
+          cat result.json
+      - name: Commit result.json
+        run: |
+          git config user.name 'kxx115'
+          git config user.email 'kxx115@users.noreply.github.com'
+          git add examples/community/kxx115-triple-ema-trend-filter/result.json
+          git commit -m 'feat(community): add engine backtest result for triple EMA trend filter' || echo 'nothing to commit'
+          git push
