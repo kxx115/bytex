@@ -1,44 +1,48 @@
 {
-  "version": 2,
-  "metadata": {
-    "id": "kxx115-triple-ema-trend-filter",
-    "name": "Triple EMA Trend Filter",
-    "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. Exit when EMA(8) crosses below EMA(21). The 55-period filter is intended to skip counter-trend crosses in sideways markets. Venue SIM, BTCUSDT, 1-minute bars (see backtest.json).",
-    "author": "kxx115",
-    "tags": ["ema", "trend", "trend-filter", "long-only", "community"]
+  "schemaVersion": "2.0",
+  "id": "kxx115-triple-ema-trend-filter",
+  "name": "Triple EMA Trend Filter",
+  "description": "Long-only BTCUSDT: enter when EMA(8) crosses above EMA(21) while EMA(21) is above EMA(55), so short-term momentum is only taken in the direction of the slower trend. The 55-period filter is intended to skip counter-trend crosses in sideways markets. Positions are protected by a percent stop and a 2R target. Venue SIM, BTCUSDT, 1-minute bars (see backtest.json). Author: kxx115.",
+  "version": "1.0.0",
+  "venue": "SIM",
+  "instrument": "BTCUSDT",
+  "timeframe": { "unit": "minute", "value": 1 },
+  "parameters": {
+    "fastPeriod": { "type": "int", "default": "8" },
+    "slowPeriod": { "type": "int", "default": "21" },
+    "trendPeriod": { "type": "int", "default": "55" },
+    "riskPct": { "type": "decimal", "default": "1" },
+    "stopPct": { "type": "decimal", "default": "3" }
   },
-  "parameters": [
-    { "name": "fastPeriod", "type": "integer", "default": 8, "minimum": 2, "maximum": 50 },
-    { "name": "slowPeriod", "type": "integer", "default": 21, "minimum": 5, "maximum": 100 },
-    { "name": "trendPeriod", "type": "integer", "default": 55, "minimum": 20, "maximum": 200 }
-  ],
   "nodes": [
-    { "id": "close", "type": "market.close" },
+    { "id": "close", "type": "data.candle", "params": { "field": "close" } },
     { "id": "emaFast", "type": "ind.ema", "params": { "period": { "$param": "fastPeriod" } } },
     { "id": "emaSlow", "type": "ind.ema", "params": { "period": { "$param": "slowPeriod" } } },
     { "id": "emaTrend", "type": "ind.ema", "params": { "period": { "$param": "trendPeriod" } } },
     { "id": "crossUp", "type": "cond.cross", "params": { "direction": "above" } },
     { "id": "trendAligned", "type": "cond.compare", "params": { "op": "gt" } },
     { "id": "entrySignal", "type": "cond.all" },
-    { "id": "crossDown", "type": "cond.cross", "params": { "direction": "below" } },
-    { "id": "entry", "type": "signal.entry", "params": { "direction": "long", "orderType": "market" } },
-    { "id": "exit", "type": "signal.exit" },
-    { "id": "stopLoss", "type": "risk.stop", "params": { "percent": 3 } },
-    { "id": "takeProfit", "type": "risk.takeProfit", "params": { "percent": 6 } }
+    { "id": "buy", "type": "act.order", "params": { "side": "buy", "sizing": { "kind": "riskPercent", "value": { "$param": "riskPct" } } } },
+    { "id": "protect", "type": "act.protect", "params": { "stop": { "kind": "percent", "value": { "$param": "stopPct" } }, "target": { "kind": "r", "value": "2" } } }
   ],
   "edges": [
-    { "from": "close", "to": "emaFast", "port": "source" },
-    { "from": "close", "to": "emaSlow", "port": "source" },
-    { "from": "close", "to": "emaTrend", "port": "source" },
-    { "from": "emaFast", "to": "crossUp", "port": "a" },
-    { "from": "emaSlow", "to": "crossUp", "port": "b" },
-    { "from": "emaSlow", "to": "trendAligned", "port": "a" },
-    { "from": "emaTrend", "to": "trendAligned", "port": "b" },
-    { "from": "crossUp", "to": "entrySignal", "port": "a" },
-    { "from": "trendAligned", "to": "entrySignal", "port": "b" },
-    { "from": "entrySignal", "to": "entry", "port": "when" },
-    { "from": "emaFast", "to": "crossDown", "port": "a" },
-    { "from": "emaSlow", "to": "crossDown", "port": "b" },
-    { "from": "crossDown", "to": "exit", "port": "when" }
+    { "from": "close:value", "to": "emaFast:source" },
+    { "from": "close:value", "to": "emaSlow:source" },
+    { "from": "close:value", "to": "emaTrend:source" },
+    { "from": "emaFast:value", "to": "crossUp:a" },
+    { "from": "emaSlow:value", "to": "crossUp:b" },
+    { "from": "emaSlow:value", "to": "trendAligned:a" },
+    { "from": "emaTrend:value", "to": "trendAligned:b" },
+    { "from": "crossUp:result", "to": "entrySignal:a" },
+    { "from": "trendAligned:result", "to": "entrySignal:b" },
+    { "from": "entrySignal:result", "to": "buy:signal" }
+  ],
+  "phases": [
+    { "id": "entry", "nodes": ["crossUp", "trendAligned", "entrySignal", "buy"] },
+    { "id": "manage", "nodes": [] }
+  ],
+  "transitions": [
+    { "from": "entry", "to": "manage", "on": "buy:filled" },
+    { "from": "manage", "to": "entry", "on": "protect:closed" }
   ]
 }
